@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 import {
   Plus, Pencil, Trash2, Save, X, Eye, FileText, Clock, Tag, Type, AlignLeft, Sparkles,
   Mail, MessageSquare, Users, FolderOpen, BarChart3, CheckCircle, Circle, ImagePlus,
-  Search, Download, Check, Square, CheckSquare
+  Search, Download, Check, Square, CheckSquare, ChevronUp, ChevronDown
 } from "lucide-react";
 import CoverImageUpload from "@/components/CoverImageUpload";
 import { useAuth } from "@/contexts/AuthContext";
@@ -66,7 +66,7 @@ const Admin = () => {
     const list = kind === "posts" ? posts : projects;
     const ids = moveItem(list.map((item) => item.id), index, index + direction);
     const mutation = kind === "posts" ? reorderPosts : reorderProjects;
-    mutation.mutate(ids, { onError: () => toast({ title: "Couldn't save the new order", variant: "destructive" }) });
+    mutation.mutate(ids, { onError: () => toast.error("Couldn't save the new order") });
   };
 
   const [tab, setTab] = useState<Tab>("overview");

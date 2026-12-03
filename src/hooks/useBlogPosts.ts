@@ -11,6 +11,7 @@ export interface BlogPost {
   read_time: string;
   author_id: string | null;
   cover_image: string | null;
+  display_order: number;
   created_at: string;
   updated_at: string;
 }
@@ -22,6 +23,7 @@ export const useBlogPosts = () => {
       const { data, error } = await supabase
         .from("blog_posts")
         .select("*")
+        .order("display_order", { ascending: true })
         .order("date", { ascending: false });
       if (error) throw error;
       return data;

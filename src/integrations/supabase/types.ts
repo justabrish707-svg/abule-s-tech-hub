@@ -22,6 +22,7 @@ export type Database = {
           cover_image: string | null
           created_at: string
           date: string
+          display_order: number
           excerpt: string
           id: string
           read_time: string
@@ -36,6 +37,7 @@ export type Database = {
           cover_image?: string | null
           created_at?: string
           date?: string
+          display_order?: number
           excerpt: string
           id: string
           read_time: string
@@ -49,6 +51,7 @@ export type Database = {
           cover_image?: string | null
           created_at?: string
           date?: string
+          display_order?: number
           excerpt?: string
           id?: string
           read_time?: string

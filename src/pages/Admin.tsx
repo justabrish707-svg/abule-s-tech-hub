@@ -11,6 +11,8 @@ import { useAdminCheck } from "@/hooks/useAdminCheck";
 import { useBlogPosts, type BlogPost } from "@/hooks/useBlogPosts";
 import { useContactMessages, type ContactMessage } from "@/hooks/useContactMessages";
 import { useSubscribers, type Subscriber } from "@/hooks/useNewsletter";
+import { useReorder } from "@/hooks/useReorder";
+import { moveItem } from "@/lib/reorder";
 import { useProjects, useSaveProject, useDeleteProject, type Project } from "@/hooks/useProjects";
 import { supabase } from "@/integrations/supabase/client";
 import { useQueryClient } from "@tanstack/react-query";
@@ -58,6 +60,14 @@ const Admin = () => {
   const queryClient = useQueryClient();
   const saveProject = useSaveProject();
   const deleteProjectMut = useDeleteProject();
+  const reorderPosts = useReorder("blog_posts");
+  const reorderProjects = useReorder("projects");
+  const handleMove = (kind: "posts" | "projects", index: number, direction: -1 | 1) => {
+    const list = kind === "posts" ? posts : projects;
+    const ids = moveItem(list.map((item) => item.id), index, index + direction);
+    const mutation = kind === "posts" ? reorderPosts : reorderProjects;
+    mutation.mutate(ids, { onError: () => toast({ title: "Couldn't save the new order", variant: "destructive" }) });
+  };
 
   const [tab, setTab] = useState<Tab>("overview");
   const [editingPost, setEditingPost] = useState<PostForm | null>(null);
@@ -514,9 +524,13 @@ const Admin = () => {
               </div>
             ) : (
               <div className="space-y-2">
-                {posts.map((post) => (
+                {posts.map((post, i) => (
                   <div key={post.id} className={`group flex items-center gap-3 rounded-xl border bg-card p-4 hover:border-primary/20 transition-all ${selectedPosts.has(post.id) ? "border-primary/40 bg-primary/[0.03]" : "border-border/30"}`}>
                     <SelectCheckbox checked={selectedPosts.has(post.id)} onClick={() => togglePostSelection(post.id)} />
+                    <div className="flex flex-col shrink-0">
+                      <button type="button" aria-label="Move up" disabled={i === 0 || reorderPosts.isPending} onClick={() => handleMove("posts", i, -1)} className="p-1 rounded text-muted-foreground hover:text-primary hover:bg-primary/10 disabled:opacity-30 disabled:pointer-events-none"><ChevronUp className="h-4 w-4" /></button>
+                      <button type="button" aria-label="Move down" disabled={i === posts.length - 1 || reorderPosts.isPending} onClick={() => handleMove("posts", i, 1)} className="p-1 rounded text-muted-foreground hover:text-primary hover:bg-primary/10 disabled:opacity-30 disabled:pointer-events-none"><ChevronDown className="h-4 w-4" /></button>
+                    </div>
                     <div className="flex-1 min-w-0 mr-4">
                       <div className="flex items-center gap-2 mb-1">
                         <span className="px-2 py-0.5 rounded-full bg-primary/10 text-primary text-[11px] font-semibold">{post.category}</span>
@@ -614,9 +628,13 @@ const Admin = () => {
               </div>
             ) : (
               <div className="space-y-2">
-                {projects.map((p) => (
+                {projects.map((p, i) => (
                   <div key={p.id} className={`group flex items-center gap-3 rounded-xl border bg-card p-4 hover:border-primary/20 transition-all ${selectedProjects.has(p.id) ? "border-primary/40 bg-primary/[0.03]" : "border-border/30"}`}>
                     <SelectCheckbox checked={selectedProjects.has(p.id)} onClick={() => toggleProjectSelection(p.id)} />
+                    <div className="flex flex-col shrink-0">
+                      <button type="button" aria-label="Move up" disabled={i === 0 || reorderProjects.isPending} onClick={() => handleMove("projects", i, -1)} className="p-1 rounded text-muted-foreground hover:text-primary hover:bg-primary/10 disabled:opacity-30 disabled:pointer-events-none"><ChevronUp className="h-4 w-4" /></button>
+                      <button type="button" aria-label="Move down" disabled={i === projects.length - 1 || reorderProjects.isPending} onClick={() => handleMove("projects", i, 1)} className="p-1 rounded text-muted-foreground hover:text-primary hover:bg-primary/10 disabled:opacity-30 disabled:pointer-events-none"><ChevronDown className="h-4 w-4" /></button>
+                    </div>
                     <div className="flex-1 min-w-0 mr-4">
                       <div className="flex items-center gap-2 mb-1">
                         <span className={`text-xs font-medium ${p.status === "completed" ? "text-primary" : p.status === "in-progress" ? "text-amber-400" : "text-muted-foreground"}`}>{p.status}</span>

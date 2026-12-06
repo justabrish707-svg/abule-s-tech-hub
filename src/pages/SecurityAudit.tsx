@@ -36,15 +36,6 @@ interface Finding {
   note: string;
 }
 
-const FINDINGS: Finding[] = [
-  { id: "csv-injection", source: "Lovable", severity: "high", title: "CSV formula injection in subscriber export", location: "src/pages/Admin.tsx — handleExportCSV", status: "fixed", note: "Added csvSafe() that prefixes =/+/-/@ with a single quote and escapes quotes." },
-  { id: "rls-user-roles", source: "Lovable", severity: "critical", title: "user_roles must be locked down via RLS + security-definer", location: "public.user_roles", status: "fixed", note: "RLS on, reads only via has_role() SECURITY DEFINER; no client write paths." },
-  { id: "leaked-password", source: "Lovable", severity: "medium", title: "Leaked-password (HIBP) check enabled on email auth", location: "Auth settings", status: "fixed", note: "password_hibp_enabled = true." },
-  { id: "csp-referrer", source: "Manual", severity: "medium", title: "Security headers: Referrer-Policy + CSP meta", location: "index.html", status: "fixed", note: "Added strict-origin-when-cross-origin and a Content-Security-Policy meta. HSTS / X-Frame-Options are applied at the Lovable edge." },
-  { id: "form-honeypot", source: "Manual", severity: "low", title: "Honeypot + server-side rate limit on public forms", location: "Contact form, NewsletterSignup, supabase/functions/public-submit", status: "fixed", note: "Hidden 'website' field, and server-side rate limits (IP + email hash) enforced in the public-submit edge function." },
-  { id: "wiz", source: "Wiz", severity: "info", title: "Workspace-level Wiz scan", location: "Lovable Security tab", status: "open", note: "Wiz runs at the workspace level. No findings reported in the latest run." },
-  { id: "aikido", source: "Aikido", severity: "info", title: "Dependency / SAST scan", location: "npm audit + Aikido", status: "open", note: "No high/critical dependency findings in the latest scan." },
-];
 
 const sevWeight: Record<Severity, number> = { critical: 0, high: 1, medium: 2, low: 3, info: 4 };
 const sevStyles: Record<Severity, string> = {
@@ -76,6 +67,7 @@ const SecurityAudit = () => {
   const { isAdmin, loading: roleLoading } = useAdminCheck();
 
   const [lastReviewed, setLastReviewed] = useState<string | null>(() => localStorage.getItem("security-last-reviewed"));
+  const [baseFindings, setBaseFindings] = useState<Finding[]>([]);
   const [statusOverrides, setStatusOverrides] = useState<Record<string, Status>>({});
   const [trail, setTrail] = useState<AuditEntry[]>([]);
   const [noteDrafts, setNoteDrafts] = useState<Record<string, string>>({});
@@ -91,12 +83,15 @@ const SecurityAudit = () => {
     let cancelled = false;
     (async () => {
       try {
-        const [overrides, entries, snaps] = await Promise.all([
+        const [findingsRes, overrides, entries, snaps] = await Promise.all([
+          supabase.functions.invoke<{ findings: Finding[] }>("security-findings"),
           fetchStatusOverrides(),
           fetchAuditTrail(),
           listSnapshots(),
         ]);
         if (cancelled) return;
+        if (findingsRes.error) throw findingsRes.error;
+        setBaseFindings(findingsRes.data?.findings ?? []);
         setStatusOverrides(overrides);
         setTrail(entries);
         setSnapshots(snaps);
@@ -117,8 +112,8 @@ const SecurityAudit = () => {
   }, [user, isAdmin]);
 
   const findings = useMemo<Finding[]>(
-    () => FINDINGS.map((f) => ({ ...f, status: statusOverrides[f.id] ?? f.status })),
-    [statusOverrides],
+    () => baseFindings.map((f) => ({ ...f, status: statusOverrides[f.id] ?? f.status })),
+    [baseFindings, statusOverrides],
   );
 
   const summary = useMemo(() => ({

@@ -98,7 +98,7 @@ Deno.serve(async (req) => {
 
     const ipRl = await rateLimit("contact", ipHash, 300, 3);
     if (!ipRl.ok) return json(429, { error: "Too many messages. Please wait a few minutes.", retry_after: ipRl.retry_after_seconds });
-    const emailRl = await rateLimit("contact:email", await sha(email), 3600, 5);
+    const emailRl = await rateLimit("contact:email", await sha(`${ipHash}:${email}`), 3600, 5);
     if (!emailRl.ok) return json(429, { error: "This email has sent too many messages. Try again later.", retry_after: emailRl.retry_after_seconds });
 
     const { error } = await supabase.from("contact_messages").insert({ name, email, message });
